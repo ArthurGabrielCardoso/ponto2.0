@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from "react"
 import QRCode from "qrcode"
+import { fetchAutenticado } from "@/lib/auth-cliente"
 
 interface QrEspelhoProps {
   funcionarioId: string
@@ -32,7 +33,7 @@ export function QrEspelho({ funcionarioId, nome, onAbrirFechar }: QrEspelhoProps
 
     const gerar = async () => {
       try {
-        const res = await fetch("/api/espelho-token", {
+        const res = await fetchAutenticado("/api/espelho-token", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ funcionarioId, nome }),

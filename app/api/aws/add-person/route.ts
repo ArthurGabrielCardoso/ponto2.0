@@ -6,6 +6,7 @@ import {
   validarDescritores,
 } from "@/lib/descritores"
 import type { HorariosSemana } from "@/lib/types"
+import { exigirLogin } from "@/lib/auth-servidor"
 
 export const runtime = "nodejs"
 
@@ -38,6 +39,9 @@ function falha(erro: string, status: number) {
 }
 
 export async function POST(request: NextRequest) {
+  const negado = await exigirLogin(request)
+  if (negado) return negado
+
   let body: CorpoCadastro
   try {
     body = await request.json()

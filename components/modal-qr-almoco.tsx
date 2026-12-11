@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from "react"
 import QRCode from "qrcode"
 import { OlhosRobo } from "@/components/olhos-robo"
+import { fetchAutenticado } from "@/lib/auth-cliente"
 
 export interface InfoAlmocoModal {
   funcionarioId: string
@@ -81,7 +82,7 @@ export function ModalQRAlmoco({
 
     const carregarToken = async () => {
       try {
-        const res = await fetch("/api/espelho-token", {
+        const res = await fetchAutenticado("/api/espelho-token", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({

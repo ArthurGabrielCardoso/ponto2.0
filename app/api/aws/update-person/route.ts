@@ -6,6 +6,7 @@ import {
   usandoContratoAntigo,
   validarDescritores,
 } from "@/lib/descritores"
+import { exigirLogin } from "@/lib/auth-servidor"
 
 export const runtime = "nodejs"
 
@@ -28,6 +29,9 @@ function falha(erro: string, status: number) {
 }
 
 export async function POST(request: NextRequest) {
+  const negado = await exigirLogin(request)
+  if (negado) return negado
+
   let body: CorpoAtualizacao
   try {
     body = await request.json()
