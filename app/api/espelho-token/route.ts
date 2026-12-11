@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server"
 import { gerarTokenEspelho, espelhoEstaConfigurado } from "@/lib/token-espelho"
+import { exigirLogin } from "@/lib/auth-servidor"
 
 export const dynamic = "force-dynamic"
 
@@ -10,6 +11,9 @@ export const dynamic = "force-dynamic"
  * crítico — a tela não espera por ela.
  */
 export async function POST(req: NextRequest) {
+  const negado = await exigirLogin(req)
+  if (negado) return negado
+
   if (!espelhoEstaConfigurado()) {
     // Sem ESPELHO_SECRET no ambiente o recurso fica desligado e a tela
     // simplesmente não mostra o QR.

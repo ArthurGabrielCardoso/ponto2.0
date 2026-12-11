@@ -1,10 +1,14 @@
 import { NextRequest, NextResponse } from "next/server"
 import { searchFaceByImage } from "@/lib/face-api-server"
 import { buscarFuncionarioPorId } from "@/lib/supabase"
+import { exigirLogin } from "@/lib/auth-servidor"
 
 export const runtime = "nodejs"
 
 export async function POST(request: NextRequest) {
+  const negado = await exigirLogin(request)
+  if (negado) return negado
+
   try {
     const body = await request.json()
     const { imageBase64, threshold = 80 } = body

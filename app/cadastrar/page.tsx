@@ -18,6 +18,7 @@ import { UserPlus, ArrowLeft, Check, Camera, Clock, AlertCircle } from "lucide-r
 import { DashboardHeader } from "@/components/dashboard-header"
 import type { HorariosSemana, HorarioDia } from "@/lib/types"
 import Image from "next/image"
+import { fetchAutenticado } from "@/lib/auth-cliente"
 
 // Horário padrão
 const horarioPadrao: HorarioDia = {
@@ -415,7 +416,7 @@ export default function Cadastrar() {
       const fotos = fotosBase64Ref.current
       const descritores = await extrairDescritores(fotos, setProgressoCadastro)
 
-      const response = await fetch('/api/aws/update-person', {
+      const response = await fetchAutenticado('/api/aws/update-person', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -457,7 +458,7 @@ export default function Cadastrar() {
       // Calcular a carga horária média diária
       const cargaHorariaMedia = calcularCargaHorariaMedia()
 
-      const response = await fetch('/api/aws/add-person', {
+      const response = await fetchAutenticado('/api/aws/add-person', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

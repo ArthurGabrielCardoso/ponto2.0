@@ -4,9 +4,11 @@ import React, { useState } from "react"
 import { useRouter } from "next/navigation"
 import Image from "next/image"
 import Link from "next/link"
+import { supabase } from "@/lib/supabase"
+import { marcarAcessoAoPainel } from "@/lib/auth-cliente"
 import {
   Lock,
-  User,
+  Mail,
   Eye,
   EyeOff,
   ArrowLeft,
@@ -18,7 +20,7 @@ import {
 
 export default function Login() {
   const router = useRouter()
-  const [username, setUsername] = useState("")
+  const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
   const [mostrarSenha, setMostrarSenha] = useState(false)
   const [error, setError] = useState("")
@@ -29,26 +31,35 @@ export default function Login() {
     setError("")
     setIsLoading(true)
 
-    // Credenciais administrativas do sistema
-    if (username.trim().toLowerCase() === "admin" && password === "admin") {
-      setTimeout(() => {
-        document.cookie = "authenticated=true; path=/; max-age=86400" // 24 horas
-        localStorage.setItem("authenticated", "true")
-        router.push("/dashboard")
-      }, 600)
-    } else {
-      setTimeout(() => {
-        setError("Usuário ou senha incorretos. Verifique suas credenciais.")
-        setIsLoading(false)
-      }, 400)
+    if (!supabase) {
+      setError("O sistema está sem conexão com o banco. Avise o responsável.")
+      setIsLoading(false)
+      return
     }
-  }
 
-  // Preenchimento rápido para demonstração
-  const preencherAdmin = () => {
-    setUsername("admin")
-    setPassword("admin")
-    setError("")
+    // Login da clínica no Supabase Auth. A sessão fica guardada neste aparelho.
+    const { error: erroLogin } = await supabase.auth.signInWithPassword({
+      email: email.trim(),
+      password,
+    })
+
+    if (erroLogin) {
+      const semRede = /fetch|network/i.test(erroLogin.message)
+      setError(
+        semRede
+          ? "Sem conexão com a internet. Tente de novo em instantes."
+          : "E-mail ou senha incorretos. Verifique e tente de novo.",
+      )
+      setIsLoading(false)
+      return
+    }
+
+    marcarAcessoAoPainel()
+
+    // Volta para a página que pediu o login (o tablet volta para o ponto).
+    const voltar = new URLSearchParams(window.location.search).get("voltar") || ""
+    const destino = voltar.startsWith("/") && !voltar.startsWith("//") ? voltar : "/dashboard"
+    router.replace(destino)
   }
 
   return (
@@ -91,10 +102,10 @@ export default function Login() {
                 <span>Painel de Gestão</span>
               </div>
               <h1 className="text-2xl font-bold text-slate-900 tracking-tight">
-                Acesso Administrativo
+                Acesso da Clínica
               </h1>
               <p className="text-xs text-slate-500">
-                Entre com suas credenciais para gerenciar colaboradores e relatórios
+                Entre com o e-mail e a senha da clínica
               </p>
             </div>
           </div>
@@ -112,17 +123,17 @@ export default function Login() {
             {/* Campo Usuário */}
             <div className="space-y-1.5">
               <label className="text-xs font-bold uppercase tracking-wider text-slate-700 block">
-                Usuário
+                E-mail
               </label>
               <div className="relative flex items-center">
-                <User className="w-4 h-4 text-slate-400 absolute left-3 pointer-events-none" />
+                <Mail className="w-4 h-4 text-slate-400 absolute left-3 pointer-events-none" />
                 <input
-                  id="username"
-                  type="text"
+                  id="email"
+                  type="email"
                   required
-                  value={username}
-                  onChange={(e) => setUsername(e.target.value)}
-                  placeholder="admin"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="email da clínica"
                   autoComplete="username"
                   className="w-full bg-slate-50 hover:bg-white focus:bg-white border border-slate-300 focus:border-[#c69e6b] rounded-md pl-9 pr-3 py-2.5 text-sm text-slate-900 placeholder-slate-400 outline-none focus:ring-1 focus:ring-[#c69e6b] transition-all"
                 />
@@ -167,23 +178,12 @@ export default function Login() {
                 {isLoading ? (
                   <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
                 ) : (
-                  <span>Entrar no Painel</span>
+                  <span>Entrar</span>
                 )}
               </button>
             </div>
           </form>
 
-          {/* Dica de Acesso Rápido */}
-          <div className="pt-3 border-t border-slate-200 text-center">
-            <button
-              type="button"
-              onClick={preencherAdmin}
-              className="text-xs text-slate-500 hover:text-[#a67c4e] transition-colors cursor-pointer inline-flex items-center gap-1"
-            >
-              <span>Preencher credenciais padrão</span>
-              <span className="font-mono font-bold text-slate-700">(admin / admin)</span>
-            </button>
-          </div>
         </div>
       </main>
 

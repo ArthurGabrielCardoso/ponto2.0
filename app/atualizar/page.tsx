@@ -14,6 +14,7 @@ import { ProgressoCadastro } from "@/components/progresso-cadastro"
 import { UserPlus, Camera, AlertCircle } from "lucide-react"
 import { DashboardHeader } from "@/components/dashboard-header"
 import Image from "next/image"
+import { fetchAutenticado } from "@/lib/auth-cliente"
 
 export default function AtualizarFuncionario() {
   const router = useRouter()
@@ -173,7 +174,7 @@ export default function AtualizarFuncionario() {
       const descritores = await extrairDescritores(fotos, setProgressoCadastro)
 
       setStatus("Salvando...")
-      const response = await fetch('/api/aws/update-person', {
+      const response = await fetchAutenticado('/api/aws/update-person', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

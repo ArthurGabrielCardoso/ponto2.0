@@ -3,23 +3,42 @@ import { createClient } from "@supabase/supabase-js"
 import type { Funcionario, RegistroPonto, HorariosSemana, AjusteSaldo } from "./types"
 
 // Inicializar o cliente Supabase com tratamento de erros aprimorado
+//
+// O banco só atende quem entrou com o login da clínica (Supabase Auth). Por isso:
+// - No navegador (tablet e painel) o cliente usa a chave pública e GUARDA a
+//   sessão do login no aparelho, renovando sozinho. Entrou uma vez, fica entrado.
+// - No servidor (rotas /api e a página Meu Ponto do QR) não existe sessão de
+//   navegador. Lá o cliente usa a chave de serviço (SUPABASE_SERVICE_ROLE_KEY),
+//   que só existe no servidor e nunca vai para o navegador. Cada rota que usa
+//   este cliente confere o login antes (lib/auth-servidor.ts), ou o token
+//   assinado do QR no caso do Meu Ponto.
 export let supabase: ReturnType<typeof createClient> | null = null
 
 try {
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || ""
-  const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || ""
+  const chavePublica = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || ""
+  const ehNavegador = typeof window !== "undefined"
+  // Fora do navegador o Next nao injeta variaveis sem NEXT_PUBLIC_, entao a
+  // chave de servico nunca chega ao codigo do cliente.
+  const chaveServico = ehNavegador ? "" : process.env.SUPABASE_SERVICE_ROLE_KEY || ""
+
+  if (!ehNavegador && !chaveServico) {
+    console.warn(
+      "SUPABASE_SERVICE_ROLE_KEY ausente: o servidor vai usar a chave pública e para de enxergar o banco quando a chave pública for fechada.",
+    )
+  }
+
+  const supabaseKey = chaveServico || chavePublica
 
   // Verificar se as credenciais estão presentes
   if (!supabaseUrl || !supabaseKey) {
     console.warn("Credenciais do Supabase não encontradas. Usando modo de simulação.")
   } else {
-    // Inicializar o cliente apenas se as credenciais estiverem disponíveis
     supabase = createClient(supabaseUrl, supabaseKey, {
-      auth: {
-        persistSession: false, // Não persistir a sessão para evitar problemas de cache
-      },
+      auth: ehNavegador
+        ? { persistSession: true, autoRefreshToken: true, storageKey: "vitall-ponto-login" }
+        : { persistSession: false, autoRefreshToken: false },
     })
-    // Cliente Supabase inicializado
   }
 } catch (error) {
   console.error("Erro ao inicializar cliente Supabase:", error)
